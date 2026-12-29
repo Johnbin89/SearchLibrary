@@ -78,12 +78,15 @@ def test_a_star_path_cost():
 
     # The direct edge A-C has fewer moves, the way through B costs less.
     g = Graph({'A': {'C': 10, 'B': 2}, 'B': {'C': 3}, 'C': {}})
-    args = dict(actions=g.neighbors, start='A', goal='C', heuristic=lambda state, goal: 0)
-    assert a_star(**args) == (['A-C'], ['C'])
-    assert a_star(**args, path_cost=g.path_cost) == (['A-B', 'B-C'], ['B', 'C'])
+
+    def solve(**kwargs):
+        return a_star(actions=g.neighbors, start='A', goal='C', heuristic=lambda state, goal: 0, **kwargs)
+
+    assert solve() == (['A-C'], ['C'])
+    assert solve(path_cost=g.path_cost) == (['A-B', 'B-C'], ['B', 'C'])
     # show_cost adds the total cost as the last extra
-    assert a_star(**args, show_cost=True) == ((['A-C'], ['C']), 1)
-    assert a_star(**args, path_cost=g.path_cost, count_states=True, show_cost=True) == (
+    assert solve(show_cost=True) == ((['A-C'], ['C']), 1)
+    assert solve(path_cost=g.path_cost, count_states=True, show_cost=True) == (
         (['A-B', 'B-C'], ['B', 'C']),
         3,
         5,
@@ -95,6 +98,72 @@ def test_best_first_search_path_cost():
 
     # path_cost sets the reported cost, the heuristic alone picks the route.
     g = Graph({'A': {'C': 10, 'B': 2}, 'B': {'C': 3}, 'C': {}})
-    args = dict(actions=g.neighbors, start='A', goal='C', heuristic=lambda state, goal: 0 if state == goal else 1, show_cost=True)
-    assert best_first_search(**args) == ((['A-C'], ['C']), 1)
-    assert best_first_search(**args, path_cost=g.path_cost) == ((['A-C'], ['C']), 10)
+
+    def solve(**kwargs):
+        return best_first_search(
+            actions=g.neighbors,
+            start='A',
+            goal='C',
+            heuristic=lambda state, goal: 0 if state == goal else 1,
+            show_cost=True,
+            **kwargs,
+        )
+
+    assert solve() == ((['A-C'], ['C']), 1)
+    assert solve(path_cost=g.path_cost) == ((['A-C'], ['C']), 10)
+
+
+def test_iterative_deepening_a_star_path_cost():
+    from libsearch import iterative_deepening_a_star
+
+    def solve(graph, path_cost=True, **kwargs):
+        g = Graph(graph)
+        if path_cost:
+            kwargs['path_cost'] = g.path_cost
+        return iterative_deepening_a_star(
+            actions=g.neighbors, start='A', goal='C', heuristic=lambda state, goal: 0, **kwargs
+        )
+
+    # a goal over the cost limit is not accepted
+    graph = {'A': {'C': 10, 'B': 2}, 'B': {'C': 3}, 'C': {}}
+    assert solve(graph, path_cost=False, show_cost=True) == ((['A-C'], ['C']), 1)
+    assert solve(graph, show_cost=True) == ((['A-B', 'B-C'], ['B', 'C']), 5)
+
+    # B is reached first with cost 5, then through D with cost 2
+    graph = {'A': {'D': 1, 'B': 5}, 'B': {'C': 5}, 'D': {'B': 1}, 'C': {}}
+    assert solve(graph, show_cost=True) == ((['A-D', 'D-B', 'B-C'], ['D', 'B', 'C']), 7)
+
+    # costs can be floats
+    graph = {'A': {'C': 4.5, 'B': 1.5}, 'B': {'C': 1.25}, 'C': {}}
+    assert solve(graph, show_cost=True) == ((['A-B', 'B-C'], ['B', 'C']), 2.75)
+
+    # no route, also when the graph has a cycle
+    assert solve({'A': {'B': 1}, 'B': {'A': 1}, 'C': {}}) is None
+
+
+def test_informed_search_expands_each_state_once():
+    from libsearch import a_star, best_first_search
+
+    # in an open grid many paths of equal cost lead to the same state
+    size = 5
+
+    def actions(state):
+        r, c = state
+        cells = [(r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)]
+        return [(cell, cell) for cell in cells if 0 <= cell[0] < size and 0 <= cell[1] < size]
+
+    for search in (a_star, best_first_search):
+        expanded = []
+
+        def recorded(state):
+            expanded.append(state)
+            return actions(state)
+
+        result = search(
+            actions=recorded, start=(0, 0), goal=(4, 4), heuristic=lambda state, goal: 0, count_states=True
+        )
+        assert result is not None
+        solution, num_explored = result
+        assert len(expanded) == len(set(expanded))
+        assert num_explored == len(expanded) + 1  # the goal is explored but not expanded
+        assert solution[1][-1] == (4, 4)
