@@ -73,6 +73,31 @@ a_star(actions=actions, start=InitialState, goal=GoalState, heuristic=heuristic)
 iterative_deepening_a_star(actions=actions, start=InitialState, goal=GoalState, heuristic=heuristic)
 ```
 
+##### Weighted moves
+By default every move costs 1. If moves have different costs, pass a _path_cost_ function to any of the three heuristic searches. `path_cost(a, b)` returns the cost of the move from State _a_ to its child State _b_. It is the same function that Branch and Bound uses.
+
+```python
+from libsearch import a_star
+
+graph = {'A': {'C': 10, 'B': 2}, 'B': {'C': 3}, 'C': {}}
+
+solution, cost = a_star(
+    actions=lambda state: [(state + '-' + child, child) for child in graph[state]],
+    start='A',
+    goal='C',
+    heuristic=lambda state, goal: 0,
+    path_cost=lambda a, b: graph[a][b],
+    show_cost=True,
+)
+# solution: (['A-B', 'B-C'], ['B', 'C'])
+# cost: 5
+```
+
+- `a_star` and `iterative_deepening_a_star` use the costs to find the cheapest path.
+- `best_first_search` follows only the heuristic. The costs change the total that `show_cost` returns, not the path.
+
+To get the cheapest path, the heuristic must use the same unit as _path_cost_ and must never overestimate the remaining cost. For `a_star`, the heuristic must also never drop by more than the cost of a move. The Manhattan distance on a grid where every move costs at least 1 follows both rules.
+
 #### (Optional arguments)
 _For evaluation purposes the following can be set alongside the required arguments above, to return extra information about how the search progressed._
 ```python
@@ -80,6 +105,7 @@ count_states=True            #if True it will return the number of explored stat
 show_explored=True           #if True it will return the explored(closed) set too.
 show_revisited=True          #if True it will return the States reached again after being closed.
 show_frontier_rate=True      #if True it will return the size of the frontier at each iteration.
+show_cost=True               #if True it will return the total cost of the solution.
 ```
 
 Not every algorithm supports every argument:
@@ -90,6 +116,7 @@ Not every algorithm supports every argument:
 | `count_states` | all except `iterative_deepening` and `iterative_deepening_a_star` |
 | `show_frontier_rate` | all except `branch_and_bound` |
 | `show_revisited` | `a_star` and `best_first_search` only |
+| `show_cost` | `a_star`, `best_first_search` and `iterative_deepening_a_star` only |
 
 For `iterative_deepening` and `iterative_deepening_a_star`, `show_frontier_rate` describes the depth-limited pass that found the solution, not all passes combined.
 
@@ -98,7 +125,7 @@ The **solution** returned by algorithms is a python **tuple** consisting of **(l
 _list_of_actions_: the actions it took to reach each State on the path to Goal State  
 _list_of_states_: the path to the Goal State from Initial State
 
-Each optional argument you request appends one more value to what is returned, always in the same order: _num_explored_, _explored_, _revisited_, _frate_. So they can be combined freely:
+Each optional argument you request appends one more value to what is returned, always in the same order: _num_explored_, _explored_, _revisited_, _frate_, _cost_. So they can be combined freely:
 
 ```python
 solution = a_star(actions=actions, start=InitialState, goal=GoalState, heuristic=heuristic)
