@@ -72,3 +72,29 @@ def test_bb():
     assert tour[-1] == 'A' and sorted(tour[:-1]) == sorted(myGraph)
     # optimal cost; either direction of the cycle (A-B-D-E-C-A or A-C-E-D-B-A) is accepted
     assert sum(g.path_cost(a, b) for a, b in zip(tour, tour[1:])) == 26
+
+def test_a_star_path_cost():
+    from libsearch import a_star
+
+    # The direct edge A-C has fewer moves, the way through B costs less.
+    g = Graph({'A': {'C': 10, 'B': 2}, 'B': {'C': 3}, 'C': {}})
+    args = dict(actions=g.neighbors, start='A', goal='C', heuristic=lambda state, goal: 0)
+    assert a_star(**args) == (['A-C'], ['C'])
+    assert a_star(**args, path_cost=g.path_cost) == (['A-B', 'B-C'], ['B', 'C'])
+    # show_cost adds the total cost as the last extra
+    assert a_star(**args, show_cost=True) == ((['A-C'], ['C']), 1)
+    assert a_star(**args, path_cost=g.path_cost, count_states=True, show_cost=True) == (
+        (['A-B', 'B-C'], ['B', 'C']),
+        3,
+        5,
+    )
+
+
+def test_best_first_search_path_cost():
+    from libsearch import best_first_search
+
+    # path_cost sets the reported cost, the heuristic alone picks the route.
+    g = Graph({'A': {'C': 10, 'B': 2}, 'B': {'C': 3}, 'C': {}})
+    args = dict(actions=g.neighbors, start='A', goal='C', heuristic=lambda state, goal: 0 if state == goal else 1, show_cost=True)
+    assert best_first_search(**args) == ((['A-C'], ['C']), 1)
+    assert best_first_search(**args, path_cost=g.path_cost) == ((['A-C'], ['C']), 10)

@@ -2,13 +2,26 @@ from .data_structures import HeuristicNode, ModPriorityQueue, StackFrontier
 
 
 def a_star(
-    *, actions, start, goal, heuristic, show_explored=False, count_states=False, show_revisited=False, show_frontier_rate=False
+    *,
+    actions,
+    start,
+    goal,
+    heuristic,
+    path_cost=None,
+    show_explored=False,
+    count_states=False,
+    show_revisited=False,
+    show_frontier_rate=False,
+    show_cost=False,
 ):
     """
+    path_cost: optional function path_cost(a, b) that returns the cost of moving from state a to its child state b.
+    If it is not given, every move costs 1. The heuristic must use the same unit as path_cost.
     show_explored: if True it will return the explored(closed) set too.
     count_states: if True it will return the number of explored states. num_explored
     show_revisited: if True it will return the states reached again after being closed.
     show_frontier_rate: if True it will return the frontier size at each iteration.
+    show_cost: if True it will return the total cost of the solution.
 
     Returns solution alone, or a tuple of solution followed by whichever
     extras were requested, always in the order above.
@@ -46,6 +59,8 @@ def a_star(
                 extras.append(revisited)
             if show_frontier_rate:
                 extras.append(frate)
+            if show_cost:
+                extras.append(node.cost_from_start)
             return (solution, *extras) if extras else solution
         print("node state: {} , goal: {}".format(node.state, goal))
         print("Node cost: {}".format(node.total_cost))
@@ -54,7 +69,10 @@ def a_star(
             if state in explored:
                 revisited.append(state)
                 continue
-            child = HeuristicNode(state=state, parent=node, action=action, estimated_cost=heuristic(state, goal))
+            step_cost = path_cost(node.state, state) if path_cost else 1
+            child = HeuristicNode(
+                state=state, parent=node, action=action, step_cost=step_cost, estimated_cost=heuristic(state, goal)
+            )
             if child not in costs or child.total_cost < costs[child]:
                 if child in costs:
                     frontier.remove_task(child)
@@ -63,13 +81,27 @@ def a_star(
 
 
 def best_first_search(
-    *, actions, start, goal, heuristic, show_explored=False, count_states=False, show_revisited=False, show_frontier_rate=False
+    *,
+    actions,
+    start,
+    goal,
+    heuristic,
+    path_cost=None,
+    show_explored=False,
+    count_states=False,
+    show_revisited=False,
+    show_frontier_rate=False,
+    show_cost=False,
 ):
     """
+    path_cost: optional function path_cost(a, b) that returns the cost of moving from state a to its child state b.
+    If it is not given, every move costs 1. It sets the cost that show_cost returns. It does not change the search,
+    which is guided only by the heuristic.
     show_explored: if True it will return the explored(closed) set too.
     count_states: if True it will return the number of explored states. num_explored
     show_revisited: if True it will return the states reached again after being closed.
     show_frontier_rate: if True it will return the frontier size at each iteration.
+    show_cost: if True it will return the total cost of the solution.
 
     Returns solution alone, or a tuple of solution followed by whichever
     extras were requested, always in the order above.
@@ -107,6 +139,8 @@ def best_first_search(
                 extras.append(revisited)
             if show_frontier_rate:
                 extras.append(frate)
+            if show_cost:
+                extras.append(node.cost_from_start)
             return (solution, *extras) if extras else solution
         print("node state: {} , goal: {}".format(node.state, goal))
         print("Node cost: {}".format(node.estimated_cost))
@@ -115,7 +149,10 @@ def best_first_search(
             if state in explored:
                 revisited.append(state)
                 continue
-            child = HeuristicNode(state=state, parent=node, action=action, estimated_cost=heuristic(state, goal))
+            step_cost = path_cost(node.state, state) if path_cost else 1
+            child = HeuristicNode(
+                state=state, parent=node, action=action, step_cost=step_cost, estimated_cost=heuristic(state, goal)
+            )
             # print("Child cost: {}".format(child.estimated_cost))
             if child not in costs or child.estimated_cost < costs[child]:
                 if child in costs:
