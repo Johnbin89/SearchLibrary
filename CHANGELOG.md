@@ -5,6 +5,45 @@ All notable changes to `libsearch` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-29
+
+### Added
+
+- `a_star`, `best_first_search` and `iterative_deepening_a_star` accept an
+  optional `path_cost(a, b)` function for **moves with different costs**. Without
+  it, every move costs 1 as before.
+  - `a_star` and `iterative_deepening_a_star` use it to find the cheapest path.
+  - `best_first_search` uses it only for the total that `show_cost` returns. The
+    heuristic alone still picks the path.
+- `show_cost` returns the total cost of the solution, on the same three
+  functions. It is always the last value returned.
+
+### Changed
+
+- `a_star` and `best_first_search` expand each state only once. The values from
+  `count_states`, `show_revisited` and `show_frontier_rate` differ from 0.2.0 on
+  some problems.
+- `iterative_deepening_a_star` starts with `heuristic(start, goal)` as its first
+  cost limit instead of 0, which saves a pass.
+- The values from `show_explored` and `show_frontier_rate` on
+  `iterative_deepening_a_star` differ from 0.2.0 on some problems, because of the
+  path fix listed under Fixed.
+- The internal helper `id_depth_first_search` returns `(solution, next_limit)`,
+  and its `depth` argument is required.
+
+### Fixed
+
+- `a_star` and `best_first_search` skip a state that is already explored when it
+  leaves the frontier. Before, the same state was expanded many times, and
+  `a_star` ran out of memory on large open mazes.
+- `iterative_deepening_a_star` no longer returns a path that is longer than
+  necessary. It accepts the goal only within the cost limit, and it searches a
+  state again when a cheaper path reaches it.
+- `iterative_deepening_a_star` returns `None` when there is no solution. Before,
+  it raised an `IndexError`.
+- `iterative_deepening_a_star` works with a heuristic that returns floats.
+  Before, it returned the next cost limit instead of a solution.
+
 ## [0.2.0] - 2026-10-04
 
 ### Changed
