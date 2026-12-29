@@ -44,6 +44,9 @@ def a_star(
             return None
         frate.append(frontier.len())
         node = frontier.pop_task()
+        # the frontier can hold several nodes for a state, the first one out has the lowest priority value
+        if node.state in explored:
+            continue
         # print(node)
         num_explored += 1
         explored.add(node.state)
@@ -124,6 +127,9 @@ def best_first_search(
             return None
         frate.append(frontier.len())
         node = frontier.pop_task()
+        # the frontier can hold several nodes for a state, the first one out has the lowest priority value
+        if node.state in explored:
+            continue
         # print(node)
         num_explored += 1
         explored.add(node.state)
@@ -161,85 +167,109 @@ def best_first_search(
                 frontier.add_task(child, child.estimated_cost)
 
 
-from heapq import heappop, heappush
-
-
-def id_depth_first_search(*, actions, start, goal, heuristic, show_explored=False, show_frontier_rate=False, depth=None):
+def id_depth_first_search(
+    *,
+    actions,
+    start,
+    goal,
+    heuristic,
+    depth,
+    path_cost=None,
+    show_explored=False,
+    show_frontier_rate=False,
+    show_cost=False,
+):
     """
     This dfs implementation is used only for iterative deepening a* below.
-    Returns the solution or the new cost limit to be inserted into next dfs search
+    Returns a tuple (solution, next_limit):
+    - when the goal is found within the limit: the solution with the requested extras, and None
+    - when it is not: None, and the limit for the next search. The limit is None too when there is nothing left to search.
 
-    show_explored: if True it will return the explored(closed) set too.
-    show_frontier_rate: if True it will return the frontier size at each iteration.
-    depth: this is used only when dfs is called in iterative deepening to a certain depth
+    depth: the cost limit. States with a greater total cost are not expanded.
+    The other arguments are described in iterative_deepening_a_star.
     """
 
-    # print("Depth: {}".format(depth))
-
-    num_explored = 0
     frate = []
 
-    start = HeuristicNode(state=start, parent=None, action=None)
+    start = HeuristicNode(state=start, parent=None, action=None, estimated_cost=heuristic(start, goal))
 
     frontier = StackFrontier()
     frontier.add(start)
-    encountered_costs = []
+    # the lowest cost from start found so far for each state, a state is searched again only if a cheaper path reaches it
+    best_costs = {start.state: start.cost_from_start}
+    next_limit = None
     explored = set()
     print("dfs in informed")
-    while True:
-        # when the search with the bound of cost finish without solution, returns the new bound which is the minimum from costs greater than current bound.
-        if frontier.empty():
-            return heappop(encountered_costs)
+    while not frontier.empty():
         frate.append(frontier.len())
         node = frontier.remove()
-        # print('In frontier')
-        num_explored += 1
+
+        # a cheaper path to this state was found while the node was in the frontier
+        if node.cost_from_start > best_costs[node.state]:
+            continue
+
+        # over the limit: the next limit is the minimum of the costs greater than the current one
+        if node.total_cost > depth:
+            explored.add(node.state)
+            if next_limit is None or node.total_cost < next_limit:
+                next_limit = node.total_cost
+            continue
 
         if node.state == goal:
             solution = node.path()
-            # print(solution)
             extras = []
             if show_explored:
                 extras.append(explored)
             if show_frontier_rate:
                 extras.append(frate)
-            return (solution, *extras) if extras else solution
+            if show_cost:
+                extras.append(node.cost_from_start)
+            return ((solution, *extras) if extras else solution), None
 
         explored.add(node.state)
-        if node.total_cost <= depth:
-            for action, state in actions(node.state):
-                if not frontier.contains_state(state) and state not in explored:
-                    child = HeuristicNode(state=state, parent=node, action=action, estimated_cost=heuristic(state, goal))
-                    frontier.add(child)
-        else:
-            heappush(encountered_costs, node.total_cost)
+        for action, state in actions(node.state):
+            step_cost = path_cost(node.state, state) if path_cost else 1
+            cost = node.cost_from_start + step_cost
+            if state not in best_costs or cost < best_costs[state]:
+                best_costs[state] = cost
+                child = HeuristicNode(
+                    state=state, parent=node, action=action, step_cost=step_cost, estimated_cost=heuristic(state, goal)
+                )
+                frontier.add(child)
+
+    return None, next_limit
 
 
-def iterative_deepening_a_star(*, actions, start, goal, heuristic, show_explored=False, show_frontier_rate=False):
+def iterative_deepening_a_star(
+    *, actions, start, goal, heuristic, path_cost=None, show_explored=False, show_frontier_rate=False, show_cost=False
+):
     """
+    path_cost: optional function path_cost(a, b) that returns the cost of moving from state a to its child state b.
+    If it is not given, every move costs 1. The heuristic must use the same unit as path_cost.
     show_explored: if True it will return the explored(closed) set too.
     show_frontier_rate: if True it will return the frontier size at each iteration
     of the cost-limited search that found the solution.
+    show_cost: if True it will return the total cost of the solution.
+
+    Returns solution alone, or a tuple of solution followed by whichever
+    extras were requested, always in the order above. Returns None if there is no solution.
     """
 
-    root_node = HeuristicNode(state=start, parent=None, action=None)
-    depth = root_node.total_cost
-    solution = None
+    depth = heuristic(start, goal)
     print("Iterative Deepening with A Star:")
     while True:
-        solution = id_depth_first_search(
+        solution, next_limit = id_depth_first_search(
             actions=actions,
             start=start,
             goal=goal,
-            depth=depth,
             heuristic=heuristic,
+            depth=depth,
+            path_cost=path_cost,
             show_explored=show_explored,
             show_frontier_rate=show_frontier_rate,
+            show_cost=show_cost,
         )
-        if isinstance(solution, int):
-            depth = solution
-            print("Depth id: {}".format(depth))
-        else:
-            break
-    # print(solution)
-    return solution
+        if solution is not None or next_limit is None:
+            return solution
+        depth = next_limit
+        print("Depth id: {}".format(depth))
