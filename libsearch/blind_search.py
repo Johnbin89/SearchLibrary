@@ -1,10 +1,9 @@
 from .data_structures import CostNode, Node, QueueFrontier, StackFrontier
 
 
-def depth_first_search(*, actions, start, goal, show_explored=False, count_states=False, show_frontier_rate=False, depth=None):
+def depth_first_search(*, actions, start, goal, show_explored=False, show_frontier_rate=False, depth=None):
     """
-    show_explored: if True it will return the explored(closed) set too.
-    count_states: if True it will return the number of explored states. num_explored
+    show_explored: if True it will return the set of explored(closed) states: the ones that were expanded.
     show_frontier_rate: if True it will return the frontier size at each iteration.
     depth: this is used only when dfs is called in iterative deepening to a certain depth
 
@@ -16,13 +15,13 @@ def depth_first_search(*, actions, start, goal, show_explored=False, count_state
     frate = []
     # print("Depth: {}".format(depth))
 
-    num_explored = 0
-
     start = Node(state=start, parent=None, action=None)
 
     frontier = StackFrontier()
     frontier.add(start)
     explored = set()
+    # with a depth limit, closed also holds the states past the limit, which are not expanded
+    closed = explored if depth is None else set()
     print("Depth First Search:")
     while True:
         if frontier.empty():
@@ -30,40 +29,36 @@ def depth_first_search(*, actions, start, goal, show_explored=False, count_state
         frate.append(frontier.len())
         node = frontier.remove()
         # print('In frontier')
-        num_explored += 1
 
         if node.state == goal:
             solution = node.path()
             # print(solution)
             extras = []
-            if count_states:
-                extras.append(num_explored)
             if show_explored:
                 extras.append(explored)
             if show_frontier_rate:
                 extras.append(frate)
             return (solution, *extras) if extras else solution
 
-        explored.add(node.state)
+        closed.add(node.state)
         # depth is set only when dfs is called in iterative deepening to a certain depth
         if depth is None or node.depth <= depth:  # or stops when left side is true
+            explored.add(node.state)
             for action, state in actions(node.state):
-                if not frontier.contains_state(state) and state not in explored:
+                if not frontier.contains_state(state) and state not in closed:
                     child = Node(state=state, parent=node, action=action)
                     frontier.add(child)
 
 
-def breadth_first_search(*, actions, start, goal, show_explored=False, count_states=False, show_frontier_rate=False):
+def breadth_first_search(*, actions, start, goal, show_explored=False, show_frontier_rate=False):
     """
-    show_explored: if True it will return the explored(closed) set too.
-    count_states: if True it will return the number of explored states. num_explored
+    show_explored: if True it will return the set of explored(closed) states: the ones that were expanded.
     show_frontier_rate: if True it will return the frontier size at each iteration.
 
     Returns solution alone, or a tuple of solution followed by whichever
     extras were requested, always in the order above.
     """
     frate = []
-    num_explored = 0
     start = Node(state=start, parent=None, action=None)
     frontier = QueueFrontier()
     frontier.add(start)
@@ -75,13 +70,10 @@ def breadth_first_search(*, actions, start, goal, show_explored=False, count_sta
         frate.append(frontier.len())
         node = frontier.remove()
         # print('In frontier')
-        num_explored += 1
 
         if node.state == goal:
             solution = node.path()
             extras = []
-            if count_states:
-                extras.append(num_explored)
             if show_explored:
                 extras.append(explored)
             if show_frontier_rate:
@@ -98,7 +90,7 @@ def breadth_first_search(*, actions, start, goal, show_explored=False, count_sta
 
 def iterative_deepening(*, actions, start, goal, show_explored=False, show_frontier_rate=False):
     """
-    show_explored: if True it will return the explored(closed) set too.
+    show_explored: if True it will return the set of explored(closed) states: the ones that were expanded.
     show_frontier_rate: if True it will return the frontier size at each iteration
     of the depth-limited search that found the solution.
     """
@@ -119,35 +111,25 @@ def iterative_deepening(*, actions, start, goal, show_explored=False, show_front
     return solution
 
 
-def branch_and_bound(*, actions, start, goal, path_cost, show_explored=False, count_states=False):
+def branch_and_bound(*, actions, start, goal, path_cost, show_explored=False):
     """
-    show_explored: if True it will return the explored(closed) set too.
-    count_states: if True it will return the number of explored states. num_explored
+    show_explored: if True it will return the set of explored(closed) states: the ones that were expanded.
     """
 
     start = CostNode(state=start, parent=None, action=None)
     frontier = StackFrontier()
     frontier.add(start)
     explored = set()
-    num_explored = 0
     best_cost = float("inf")
     best_solution = None
     print("Branch and Bound:")
     while True:
         if frontier.empty():
-            if show_explored and count_states:
-                return best_solution, num_explored, explored
-            elif show_explored:
-                return best_solution, explored
-            elif count_states:
-                return best_solution, num_explored
-            else:
-                return best_solution
+            return (best_solution, explored) if show_explored else best_solution
 
         node = frontier.remove()
         print("Pickedup:", node.action, node.state, node.cost_from_start)
         if node.cost_from_start < best_cost:
-            num_explored += 1
             print("found node with less cost")
             if node.state == goal and node.parent:
                 print("solution found")

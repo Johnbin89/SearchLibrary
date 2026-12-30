@@ -72,9 +72,9 @@ g = Graph(tspGraph)
 #print(g.fullneighbors('A-B', 'B'))
 
 from libsearch import branch_and_bound
-solution, num_explored = branch_and_bound(actions=g.fullneighbors, start='A', goal='A', path_cost=g.path_cost, count_states=True)
+solution, explored = branch_and_bound(actions=g.fullneighbors, start='A', goal='A', path_cost=g.path_cost, show_explored=True)
 print("Solution variable: {}".format(solution))
-print("States Explored:", num_explored)
+print("States Explored:", len(explored))
 
 
 
@@ -95,8 +95,8 @@ g2 = Graph(costGraph)
 Best first Search with slight modification in the Graph.path_cost() function to return a very big cost if found a leaf (not connected to goal)
 """
 from libsearch import best_first_search
-solution, num_explored = best_first_search(actions=g2.neighbors, start='A', goal='E', heuristic=g2.path_cost, count_states=True)
+solution, explored = best_first_search(actions=g2.neighbors, start='A', goal='E', heuristic=g2.path_cost, show_explored=True)
 print("Solution variable: {}".format(solution))
-print("States Explored:", num_explored)
+print("States Explored:", len(explored))
 
 '''

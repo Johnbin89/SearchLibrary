@@ -101,37 +101,40 @@ To get the cheapest path, the heuristic must use the same unit as _path_cost_ an
 #### (Optional arguments)
 _For evaluation purposes the following can be set alongside the required arguments above, to return extra information about how the search progressed._
 ```python
-count_states=True            #if True it will return the number of explored states too. num_explored
-show_explored=True           #if True it will return the explored(closed) set too.
+show_explored=True           #if True it will return the set of explored(closed) States.
 show_revisited=True          #if True it will return the States reached again after being closed.
 show_frontier_rate=True      #if True it will return the size of the frontier at each iteration.
 show_cost=True               #if True it will return the total cost of the solution.
 ```
+
+An **explored** State is a State that was expanded: the search generated its child States. The search stops when it reaches the Goal State, so the Goal State is not explored. To count the explored States, use `len(explored)`.
+
+Branch and Bound is different in two ways. It continues after it finds a solution, so it expands the Goal State too. Its explored set holds _(action, State)_ pairs.
 
 Not every algorithm supports every argument:
 
 | Argument | Available on |
 | --- | --- |
 | `show_explored` | all algorithms |
-| `count_states` | all except `iterative_deepening` and `iterative_deepening_a_star` |
 | `show_frontier_rate` | all except `branch_and_bound` |
 | `show_revisited` | `a_star` and `best_first_search` only |
 | `show_cost` | `a_star`, `best_first_search` and `iterative_deepening_a_star` only |
 
-For `iterative_deepening` and `iterative_deepening_a_star`, `show_frontier_rate` describes the depth-limited pass that found the solution, not all passes combined.
+For `iterative_deepening` and `iterative_deepening_a_star`, `show_explored` and `show_frontier_rate` describe the pass that found the solution, not all passes combined.
 
 #### Solution
 The **solution** returned by algorithms is a python **tuple** consisting of **(list_of_actions, list_of_states)**.  
 _list_of_actions_: the actions it took to reach each State on the path to Goal State  
 _list_of_states_: the path to the Goal State from Initial State
 
-Each optional argument you request appends one more value to what is returned, always in the same order: _num_explored_, _explored_, _revisited_, _frate_, _cost_. So they can be combined freely:
+Each optional argument you request appends one more value to what is returned, always in the same order: _explored_, _revisited_, _frate_, _cost_. So they can be combined freely:
 
 ```python
 solution = a_star(actions=actions, start=InitialState, goal=GoalState, heuristic=heuristic)
 
-solution, num_explored = a_star(actions=actions, start=InitialState, goal=GoalState,
-                                heuristic=heuristic, count_states=True)
+solution, explored = a_star(actions=actions, start=InitialState, goal=GoalState,
+                            heuristic=heuristic, show_explored=True)
+num_explored = len(explored)
 
 solution, explored, frate = a_star(actions=actions, start=InitialState, goal=GoalState,
                                    heuristic=heuristic, show_explored=True, show_frontier_rate=True)
@@ -177,10 +180,10 @@ The tour A → C → E → D → B → A has a total cost of 5 + 3 + 4 + 6 + 8 =
 ##### Optional arguments
 If we wish to see how many states the branch and bound algorithm explored:
  ```python
-solution, num_explored = branch_and_bound(actions=g.fullneighbors, start='A', goal='A', path_cost=g.path_cost, count_states=True)
+solution, explored = branch_and_bound(actions=g.fullneighbors, start='A', goal='A', path_cost=g.path_cost, show_explored=True)
 ```
 
-Checking the value of num_explored we can see that 61 States(path combined) were explored before reaching the Goal.  
+Checking the value of `len(explored)` we can see that 61 States(path combined) were explored before reaching the Goal.  
 
 More details on the implementation of _fullneighbors_ function which return child States for the specific TSP problem and the path_cost function which return the cost assigned to each path, can be found on [graph.py](https://github.com/Johnbin89/libsearch/blob/master/examples/graph.py) in examples folder.
 

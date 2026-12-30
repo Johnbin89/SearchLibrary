@@ -86,9 +86,9 @@ def test_a_star_path_cost():
     assert solve(path_cost=g.path_cost) == (['A-B', 'B-C'], ['B', 'C'])
     # show_cost adds the total cost as the last extra
     assert solve(show_cost=True) == ((['A-C'], ['C']), 1)
-    assert solve(path_cost=g.path_cost, count_states=True, show_cost=True) == (
+    assert solve(path_cost=g.path_cost, show_explored=True, show_cost=True) == (
         (['A-B', 'B-C'], ['B', 'C']),
-        3,
+        {'A', 'B'},
         5,
     )
 
@@ -160,10 +160,63 @@ def test_informed_search_expands_each_state_once():
             return actions(state)
 
         result = search(
-            actions=recorded, start=(0, 0), goal=(4, 4), heuristic=lambda state, goal: 0, count_states=True
+            actions=recorded, start=(0, 0), goal=(4, 4), heuristic=lambda state, goal: 0, show_explored=True
         )
         assert result is not None
-        solution, num_explored = result
+        solution, explored = result
         assert len(expanded) == len(set(expanded))
-        assert num_explored == len(expanded) + 1  # the goal is explored but not expanded
+        assert len(explored) == len(expanded)
         assert solution[1][-1] == (4, 4)
+
+
+def test_explored_states_are_the_expanded_ones():
+    import libsearch
+
+    size = 4
+    start, goal = (0, 0), (2, 1)
+    expanded = []
+
+    def actions(state):
+        expanded.append(state)
+        r, c = state
+        cells = [(r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)]
+        return [(cell, cell) for cell in cells if 0 <= cell[0] < size and 0 <= cell[1] < size]
+
+    def distance(state, goal):
+        return abs(state[0] - goal[0]) + abs(state[1] - goal[1])
+
+    for name, kwargs in (
+        ('depth_first_search', {}),
+        ('breadth_first_search', {}),
+        ('best_first_search', {'heuristic': distance}),
+        ('a_star', {'heuristic': distance}),
+    ):
+        expanded.clear()
+        result = getattr(libsearch, name)(
+            actions=actions, start=start, goal=goal, show_explored=True, **kwargs
+        )
+        assert result is not None
+        _, explored = result
+        assert explored == set(expanded), name
+        assert len(explored) == len(expanded), name
+        assert goal not in explored, name
+
+    # only the last pass is reported, it starts at the last expansion of the start state
+    for name, kwargs in (('iterative_deepening', {}), ('iterative_deepening_a_star', {'heuristic': distance})):
+        expanded.clear()
+        result = getattr(libsearch, name)(actions=actions, start=start, goal=goal, show_explored=True, **kwargs)
+        assert result is not None
+        last_pass = expanded[len(expanded) - 1 - expanded[::-1].index(start):]
+        assert result[1] == set(last_pass), name
+
+
+def test_branch_and_bound_explored():
+    expanded = []
+
+    def actions(action, state):
+        expanded.append((action, state))
+        return g.fullneighbors(action, state)
+
+    _, explored = branch_and_bound(actions=actions, start='A', goal='A', path_cost=g.path_cost, show_explored=True)
+    assert explored == set(expanded)
+    assert len(explored) == len(expanded) == 61

@@ -5,6 +5,33 @@ All notable changes to `libsearch` are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-30
+
+### Changed
+
+- An explored state is now a state that was expanded, in every search function.
+  Paths and costs do not change.
+  - `show_explored` no longer includes the goal on `a_star` and
+    `best_first_search`.
+  - `show_explored` no longer includes the states over the limit on
+    `iterative_deepening` and `iterative_deepening_a_star`.
+  - `branch_and_bound` does not change. It continues after it finds a solution,
+    so it expands the goal too.
+
+### Removed
+
+- **Breaking.** The `count_states` argument is removed from every search
+  function. Use `show_explored=True` and `len(explored)` instead:
+
+  ```python
+  solution, explored = a_star(..., show_explored=True)
+  num_explored = len(explored)
+  ```
+
+  On `depth_first_search`, `breadth_first_search`, `a_star` and
+  `best_first_search`, this number is 1 lower than `count_states` in 0.3.0,
+  because it does not count the goal. _goal is not expanded_ .
+
 ## [0.3.0] - 2026-12-29
 
 ### Added

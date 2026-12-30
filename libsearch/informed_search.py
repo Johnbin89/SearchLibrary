@@ -9,7 +9,6 @@ def a_star(
     heuristic,
     path_cost=None,
     show_explored=False,
-    count_states=False,
     show_revisited=False,
     show_frontier_rate=False,
     show_cost=False,
@@ -17,8 +16,7 @@ def a_star(
     """
     path_cost: optional function path_cost(a, b) that returns the cost of moving from state a to its child state b.
     If it is not given, every move costs 1. The heuristic must use the same unit as path_cost.
-    show_explored: if True it will return the explored(closed) set too.
-    count_states: if True it will return the number of explored states. num_explored
+    show_explored: if True it will return the set of explored(closed) states: the ones that were expanded.
     show_revisited: if True it will return the states reached again after being closed.
     show_frontier_rate: if True it will return the frontier size at each iteration.
     show_cost: if True it will return the total cost of the solution.
@@ -28,7 +26,6 @@ def a_star(
     """
 
     frate = []
-    num_explored = 0
     start = HeuristicNode(state=start, parent=None, action=None)
 
     frontier = ModPriorityQueue()
@@ -48,14 +45,10 @@ def a_star(
         if node.state in explored:
             continue
         # print(node)
-        num_explored += 1
-        explored.add(node.state)
 
         if node.state == goal:
             solution = node.path()
             extras = []
-            if count_states:
-                extras.append(num_explored)
             if show_explored:
                 extras.append(explored)
             if show_revisited:
@@ -65,6 +58,8 @@ def a_star(
             if show_cost:
                 extras.append(node.cost_from_start)
             return (solution, *extras) if extras else solution
+
+        explored.add(node.state)
         print("node state: {} , goal: {}".format(node.state, goal))
         print("Node cost: {}".format(node.total_cost))
 
@@ -91,7 +86,6 @@ def best_first_search(
     heuristic,
     path_cost=None,
     show_explored=False,
-    count_states=False,
     show_revisited=False,
     show_frontier_rate=False,
     show_cost=False,
@@ -100,8 +94,7 @@ def best_first_search(
     path_cost: optional function path_cost(a, b) that returns the cost of moving from state a to its child state b.
     If it is not given, every move costs 1. It sets the cost that show_cost returns. It does not change the search,
     which is guided only by the heuristic.
-    show_explored: if True it will return the explored(closed) set too.
-    count_states: if True it will return the number of explored states. num_explored
+    show_explored: if True it will return the set of explored(closed) states: the ones that were expanded.
     show_revisited: if True it will return the states reached again after being closed.
     show_frontier_rate: if True it will return the frontier size at each iteration.
     show_cost: if True it will return the total cost of the solution.
@@ -111,7 +104,6 @@ def best_first_search(
     """
 
     frate = []
-    num_explored = 0
     start = HeuristicNode(state=start, parent=None, action=None)
 
     frontier = ModPriorityQueue()
@@ -131,14 +123,10 @@ def best_first_search(
         if node.state in explored:
             continue
         # print(node)
-        num_explored += 1
-        explored.add(node.state)
 
         if node.state == goal:
             solution = node.path()
             extras = []
-            if count_states:
-                extras.append(num_explored)
             if show_explored:
                 extras.append(explored)
             if show_revisited:
@@ -148,6 +136,8 @@ def best_first_search(
             if show_cost:
                 extras.append(node.cost_from_start)
             return (solution, *extras) if extras else solution
+
+        explored.add(node.state)
         print("node state: {} , goal: {}".format(node.state, goal))
         print("Node cost: {}".format(node.estimated_cost))
 
@@ -210,7 +200,6 @@ def id_depth_first_search(
 
         # over the limit: the next limit is the minimum of the costs greater than the current one
         if node.total_cost > depth:
-            explored.add(node.state)
             if next_limit is None or node.total_cost < next_limit:
                 next_limit = node.total_cost
             continue
@@ -246,7 +235,7 @@ def iterative_deepening_a_star(
     """
     path_cost: optional function path_cost(a, b) that returns the cost of moving from state a to its child state b.
     If it is not given, every move costs 1. The heuristic must use the same unit as path_cost.
-    show_explored: if True it will return the explored(closed) set too.
+    show_explored: if True it will return the set of explored(closed) states: the ones that were expanded.
     show_frontier_rate: if True it will return the frontier size at each iteration
     of the cost-limited search that found the solution.
     show_cost: if True it will return the total cost of the solution.

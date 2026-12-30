@@ -114,6 +114,6 @@ def test_best_first_search():
     assert best_first_search(actions=m2.neighbors, start=m2.start, goal=m2.goal, heuristic=m2.manhattan_distance) == (['right', 'right', 'right', 'up', 'up', 'up', 'up', 'right', 'right', 'right', 'right', 'right', 'right', 'down', 'down', 'left', 'left', 'left', 'left', 'down', 'down', 'right', 'right', 'right', 'right', 'right', 'right', 'up', 'up', 'up', 'up', 'up', 'up'], [(6, 1), (6, 2), (6, 3), (5, 3), (4, 3), (3, 3), (2, 3), (2, 4), (2, 5), (2, 6), (2, 7), (2, 8), (2, 9), (3, 9), (4, 9), (4, 8), (4, 7), (4, 6), (4, 5), (5, 5), (6, 5), (6, 6), (6, 7), (6, 8), (6, 9), (6, 10), (6, 11), (5, 11), (4, 11), (3, 11), (2, 11), (1, 11), (0, 11)])
 def test_iterative_deepening_a_star():
     assert iterative_deepening_a_star(actions=m2.neighbors, start=m2.start, goal=m2.goal, heuristic=m2.manhattan_distance) == (['right', 'right', 'right', 'up', 'up', 'left', 'left', 'up', 'up', 'up', 'up', 'right', 'right', 'right', 'right', 'right', 'right', 'right', 'right', 'right', 'right'], [(6, 1), (6, 2), (6, 3), (5, 3), (4, 3), (4, 2), (4, 1), (3, 1), (2, 1), (1, 1), (0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (0, 7), (0, 8), (0, 9), (0, 10), (0, 11)])
-#print("States Explored:", m.num_explored)
+#print("States Explored:", len(m.explored))
 #print("Solution:")
 #m.print()
