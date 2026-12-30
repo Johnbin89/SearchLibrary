@@ -35,7 +35,7 @@ changelog:
 release:
   github:
     owner: Johnbin89
-    name: SearchLibrary
+    name: libsearch
   draft: false
   # Tags such as v0.1.0-rc1 are marked as pre-releases automatically.
   prerelease: auto

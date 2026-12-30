@@ -44,11 +44,11 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/Johnbin89/SearchLibrary"
-Repository = "https://github.com/Johnbin89/SearchLibrary"
-Issues = "https://github.com/Johnbin89/SearchLibrary/issues"
+Homepage = "https://github.com/Johnbin89/libsearch"
+Repository = "https://github.com/Johnbin89/libsearch"
+Issues = "https://github.com/Johnbin89/libsearch/issues"
 # PyPI gives a recognised "Changelog" label its own entry in the sidebar.
-Changelog = "https://github.com/Johnbin89/SearchLibrary/blob/master/CHANGELOG.md"
+Changelog = "https://github.com/Johnbin89/libsearch/blob/master/CHANGELOG.md"
 
 [project.optional-dependencies]
 # Only the maze visualiser in examples/ needs this; the library itself has
